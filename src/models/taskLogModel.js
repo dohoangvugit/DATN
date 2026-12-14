@@ -21,12 +21,18 @@ const taskLogModel = {
         return {data, error}
     },
 
-    getLogsSince: async (userId, since) => {
-        const { data, error } = await supabase
+    getLogsSince: async (userId, since, taskId) => {
+        let query = supabase
             .from('task_logs')
             .select('task_id')
             .eq('user_id', userId)
             .gte('create_at', since)
+
+        if (taskId !== undefined) {
+            query = query.eq('task_id', taskId)
+        }
+
+        const { data, error } = await query
 
         if (error) {
             console.error('lấy danh sách log thất bại', error.message)

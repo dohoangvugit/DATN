@@ -60,6 +60,40 @@ const advertiserModel = {
         return { data, error }
     },
 
+    getTaskById: async (taskId) => {
+        const { data, error } = await supabase
+            .from('tasks')
+            .select('id, created_by, quantity, reward')
+            .eq('id', taskId)
+            .maybeSingle()
+
+        return { data, error }
+    },
+
+    cancelTask: async (taskId, quantity) => {
+        const { data, error } = await supabase
+            .from('tasks')
+            .update({ quantity: 0 })
+            .eq('id', taskId)
+            .eq('quantity', quantity)
+            .select('id')
+            .maybeSingle()
+
+        return { data, error }
+    },
+
+    restoreTaskQuantity: async (taskId, quantity) => {
+        const { data, error } = await supabase
+            .from('tasks')
+            .update({ quantity })
+            .eq('id', taskId)
+            .eq('quantity', 0)
+            .select('id')
+            .maybeSingle()
+
+        return { data, error }
+    },
+
     createDeposit: async (deposit) => {
         const { data, error } = await supabase
             .from('deposits')
@@ -97,6 +131,16 @@ const advertiserModel = {
         return { data, error }
     },
 
+    getDepositHistory: async (authId) => {
+        const { data, error } = await supabase
+            .from('deposits')
+            .select('id, amount, currency, tx_hash')
+            .eq('user_uuid', authId)
+            .order('id', { ascending: false })
+
+        return { data, error }
+    },
+
     addAdBalance: async (authId, amount) => {
         const { data: dataAdBalance, error: errorAdBalance } = await supabase
             .from('users')
@@ -104,7 +148,14 @@ const advertiserModel = {
             .eq('auth_user_id', authId)
             .single()
 
-        const adBalance = dataAdBalance.ad_balance + amount
+        if (errorAdBalance || !dataAdBalance) {
+            return {
+                data: null,
+                error: errorAdBalance || new Error('Không tìm thấy số dư quảng cáo')
+            }
+        }
+
+        const adBalance = Number(dataAdBalance.ad_balance) + amount
 
         const { data, error } = await supabase
             .from('users')

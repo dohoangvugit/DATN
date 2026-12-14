@@ -3,6 +3,24 @@ const {createdLog} = require('../models/managerHistoryTasksModel')
 
 const taskController = {
 
+    renderCreateTask: (req, res) => {
+        res.render('admin-task-create')
+    },
+
+    renderEditTask: async (req, res) => {
+        try {
+            const { data: task, error } = await taskModel.getById(req.params.taskId)
+            if (error || !task) {
+                return res.status(404).render('admin-task-edit', { error: 'Không tìm thấy nhiệm vụ' })
+            }
+            res.render('admin-task-edit', { task })
+        } catch (error) {
+            return res.status(500).render('admin-task-edit', {
+                error: 'Lỗi server'
+            })
+        }
+    },
+
     getAllTasks: async(req,res) =>{
 
         try{
