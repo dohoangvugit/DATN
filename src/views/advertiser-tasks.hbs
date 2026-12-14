@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quản lý nhiệm vụ - Advertiser</title>
+    <link rel="stylesheet" href="/css/advertiser.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body>
+<div class="sidebar">
+    <a href="/advertiser" class="side-link"><i class="bi bi-grid-1x2-fill"></i><span>Tổng quan</span></a>
+    <a href="/advertiser/tasks" class="side-link active"><i class="bi bi-megaphone"></i><span>Quản lý nhiệm vụ</span></a>
+    <a href="/deposit" class="side-link"><i class="bi bi-wallet2"></i><span>Nạp tiền</span></a>
+    <a href="/advertiser/history" class="side-link"><i class="bi bi-clock-history"></i><span>Lịch sử giao dịch</span></a>
+    <a href="/logout" class="side-link"><i class="bi bi-box-arrow-right"></i><span>Đăng xuất</span></a>
+</div>
+
+<div class="main">
+    <div class="content">
+        <div class="page-header">
+            <h2 class="page-title">Quản lý nhiệm vụ quảng cáo</h2>
+            <a href="/advertiser/tasks/create" class="btn btn-primary">
+                <i class="bi bi-plus-circle mr-1"></i> Tạo nhiệm vụ mới
+            </a>
+        </div>
+        <div class="table-card">
+            <div class="table-card-header"><h5 class="table-card-title">Danh sách nhiệm vụ</h5></div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="tasksTable">
+                    <thead>
+                    <tr><th>ID</th><th>Tiêu đề</th><th>Mô tả</th><th>URL quảng cáo</th><th>Phần thưởng</th><th>Thời gian</th><th>Còn lại</th><th>Hành động</th></tr>
+                    </thead>
+                    <tbody>
+                    {{#each tasks}}
+                    <tr data-id="{{id}}" data-title="{{title}}" data-reward="{{reward}}" data-quantity="{{quantity}}">
+                        <td><strong>#{{id}}</strong></td>
+                        <td><strong>{{title}}</strong></td>
+                        <td>{{description}}</td>
+                        <td><a href="{{url}}" target="_blank" class="task-url">{{url}}</a></td>
+                        <td>{{reward}} POL</td>
+                        <td>{{cooldown}}s</td>
+                        <td>{{quantity}}</td>
+                        <td>
+                            {{#if quantity}}
+                            <button type="button" class="btn btn-outline-danger btn-cancel-task" onclick="openCancelModal(this)">
+                                <i class="bi bi-x-circle mr-1"></i> Hủy
+                            </button>
+                            {{else}}
+                            <button type="button" class="btn btn-secondary btn-cancel-task" disabled>Đã kết thúc</button>
+                            {{/if}}
+                        </td>
+                    </tr>
+                    {{/each}}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="cancelTaskModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title font-weight-bold text-dark">Xác nhận hủy nhiệm vụ</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <p>Bạn có chắc chắn muốn hủy nhiệm vụ <strong id="modalTaskTitle"></strong>?</p>
+                <div class="alert alert-info mb-0">
+                    <div><strong>Số lượt còn lại:</strong> <span id="modalQuantity"></span> lượt</div>
+                    <div><strong>Số tiền được hoàn lại:</strong> <span id="modalRefund" class="font-weight-bold"></span></div>
+                    <small class="text-muted d-block mt-1">Lưu ý: Phí nền tảng khi tạo nhiệm vụ không được hoàn trả.</small>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Đóng</button>
+                <button type="button" class="btn btn-danger" id="confirmCancelBtn">Xác nhận hủy</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.5.1/dist/jquery.slim.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+let selectedRow = null;
+function openCancelModal(button) {
+    selectedRow = button.closest('tr');
+    document.getElementById('modalTaskTitle').textContent = selectedRow.dataset.title;
+    const quantity = parseInt(selectedRow.dataset.quantity, 10);
+    const refund = (parseFloat(selectedRow.dataset.reward) * quantity).toFixed(4);
+    document.getElementById('modalQuantity').textContent = quantity;
+    document.getElementById('modalRefund').textContent = refund + ' POL';
+    $('#cancelTaskModal').modal('show');
+}
+document.getElementById('confirmCancelBtn').addEventListener('click', function () {
+    if (selectedRow) {
+        selectedRow.remove();
+        selectedRow = null;
+        $('#cancelTaskModal').modal('hide');
+    }
+});
+</script>
+<script src="/js/logout.js"></script>
+
+</body>
+</html>

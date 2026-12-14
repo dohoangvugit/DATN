@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tạo nhiệm vụ quảng cáo - Advertiser</title>
+    <link rel="stylesheet" href="/css/advertiser.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@4.6.2/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+</head>
+<body>
+<div class="sidebar">
+    <a href="/advertiser" class="side-link"><i class="bi bi-grid-1x2-fill"></i><span>Tổng quan</span></a>
+    <a href="/advertiser/tasks" class="side-link active"><i class="bi bi-megaphone"></i><span>Quản lý nhiệm vụ</span></a>
+    <a href="/deposit" class="side-link"><i class="bi bi-wallet2"></i><span>Nạp tiền</span></a>
+    <a href="/advertiser/history" class="side-link"><i class="bi bi-clock-history"></i><span>Lịch sử giao dịch</span></a>
+    <a href="/logout" class="side-link"><i class="bi bi-box-arrow-right"></i><span>Đăng xuất</span></a>
+</div>
+<div class="main">
+    <div class="content">
+        <div class="page-header">
+            <h2 class="page-title">Đăng nhiệm vụ quảng cáo mới</h2>
+            <a href="/advertiser/tasks" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left mr-1"></i> Quay lại danh sách
+            </a>
+        </div>
+        <div id="formAlert" class="alert d-none" role="alert"></div>
+        <div class="row">
+            <div class="col-lg-8">
+                <div class="stat-card">
+                    <div class="section-title">Thông tin nhiệm vụ</div>
+                    <form id="advCreateTaskForm">
+                        <div class="form-group">
+                            <label for="title" class="form-label-custom">Tiêu đề nhiệm vụ *</label>
+                            <input type="text" class="form-control form-control-custom" id="title" name="title" placeholder="Ví dụ: Khám phá dự án Polygon DeFi" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="description" class="form-label-custom">Mô tả ngắn</label>
+                            <textarea class="form-control form-control-custom" id="description" name="description" placeholder="Mô tả nội dung trang đích cho người xem..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="url" class="form-label-custom">Đường dẫn quảng cáo (URL) *</label>
+                            <input type="url" class="form-control form-control-custom" id="url" name="url" placeholder="https://example.com" required>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group col-md-4">
+                                <label for="reward" class="form-label-custom">Phần thưởng / lượt (POL) *</label>
+                                <input type="number" step="0.0001" min="0.0001" class="form-control form-control-custom" id="reward" name="reward" value="0.01" required>
+                            </div>
+                            <div class="form-group col-md-4">
+                                <label for="quantity" class="form-label-custom">Số lượt xem *</label>
+                                <input type="number" min="1" class="form-control form-control-custom" id="quantity" name="quantity" value="100" required>
+                            </div>
+                            <div class="form-group col-md-4">
+                                <label for="cooldown" class="form-label-custom">Thời gian xem (giây)</label>
+                                <input type="number" min="5" class="form-control form-control-custom" id="cooldown" name="cooldown" value="30">
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-block btn-submit-task mt-3">
+                            <i class="bi bi-check-circle mr-2"></i> Xác nhận tạo nhiệm vụ
+                        </button>
+                    </form>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="stat-card">
+                    
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+const currentBalance = 197.4076;
+const rewardInput = document.getElementById('reward');
+const quantityInput = document.getElementById('quantity');
+function updateEstimate() {
+    const reward = parseFloat(rewardInput.value) || 0;
+    const quantity = parseInt(quantityInput.value, 10) || 0;
+    const baseCost = reward * quantity;
+    const fee = baseCost * 0.20;
+    const total = baseCost + fee;
+    document.getElementById('calcFormula').textContent = `${reward} × ${quantity}`;
+    document.getElementById('baseCost').textContent = baseCost.toFixed(4) + ' POL';
+    document.getElementById('platformFee').textContent = fee.toFixed(4) + ' POL';
+    document.getElementById('totalCost').textContent = total.toFixed(4) + ' POL';
+    const notice = document.getElementById('balanceNotice');
+    if (total > currentBalance) {
+        notice.className = 'balance-notice insufficient';
+        notice.innerHTML = '<i class="bi bi-exclamation-triangle-fill mr-1"></i> Số dư quảng cáo không đủ.';
+    } else {
+        notice.className = 'balance-notice';
+        notice.innerHTML = '<i class="bi bi-check-circle-fill mr-1"></i> Số dư quảng cáo đủ để khởi tạo chiến dịch này.';
+    }
+}
+rewardInput.addEventListener('input', updateEstimate);
+quantityInput.addEventListener('input', updateEstimate);
+document.getElementById('advCreateTaskForm').addEventListener('submit', function (event) {
+    event.preventDefault();
+    const alertBox = document.getElementById('formAlert');
+    alertBox.className = 'alert alert-success';
+    alertBox.textContent = 'Nhiệm vụ đã được chuẩn bị (giao diện minh họa).';
+});
+updateEstimate();
+</script>
+<script src="/js/logout.js"></script>
+
+</body>
+</html>
