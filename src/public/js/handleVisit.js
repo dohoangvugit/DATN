@@ -21,6 +21,16 @@ async function startTask(taskId) {
     return await res.json()
 }
 
+async function checkTaskEligibility(taskId) {
+    const res = await fetch(`/tasks/${taskId}/check-eligibility`, {
+        method: 'POST',
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ taskId })
+    })
+    const result = await res.json()
+    return { ok: res.ok, ...result }
+}
+
 async function claimTask(taskId) {
     const res = await fetch(`/claim/${taskId}`, {
         method: 'POST',
@@ -58,6 +68,12 @@ function markAsCompleted(btn) {
     btn.disabled = true
 }
 
+function markAsUnavailable(btn, text = 'Không khả dụng') {
+    btn.innerText = text
+    btn.classList.replace('btn-success', 'btn-secondary')
+    btn.disabled = true
+}
+
 async function handleClick(event) {
     const btn = event.currentTarget
     const taskId = btn.dataset.taskId
@@ -74,18 +90,34 @@ async function handleClick(event) {
         return
     }
 
-    let taskPageWasHidden = document.hidden
-    let leftTaskTab = false
-    const handleVisibilityChange = () => {
-        if (document.hidden) {
-            taskPageWasHidden = true
-        } else if (taskPageWasHidden) {
-            leftTaskTab = true
-        }
-    }
-    document.addEventListener('visibilitychange', handleVisibilityChange)
+    let handleVisibilityChange
 
     try {
+        const eligibility = await checkTaskEligibility(taskId)
+        if (!eligibility.ok || !eligibility.eligible) {
+            newWindow.close()
+            const alreadyCompleted = eligibility.message?.includes('24 giờ')
+            if (alreadyCompleted) {
+                saveCompletedTask(taskId)
+                markAsCompleted(btn)
+            } else {
+                markAsUnavailable(btn, eligibility.message || 'Không khả dụng')
+            }
+            alert(eligibility.message || 'Nhiệm vụ không đủ điều kiện thực hiện.')
+            return
+        }
+
+        let taskPageWasHidden = document.hidden
+        let leftTaskTab = false
+        handleVisibilityChange = () => {
+            if (document.hidden) {
+                taskPageWasHidden = true
+            } else if (taskPageWasHidden) {
+                leftTaskTab = true
+            }
+        }
+        document.addEventListener('visibilitychange', handleVisibilityChange)
+
         const start = await startTask(taskId)
 
         if (start.error || (start.message && start.message.includes('lỗi'))) {
@@ -141,10 +173,15 @@ async function handleClick(event) {
 
     } catch (err) {
         console.error(err)
+        if (newWindow && !newWindow.closed) {
+            newWindow.close()
+        }
         alert(err.message || 'Có lỗi xảy ra')
         resetButton(btn, 'Visit')
     } finally {
-        document.removeEventListener('visibilitychange', handleVisibilityChange)
+        if (typeof handleVisibilityChange === 'function') {
+            document.removeEventListener('visibilitychange', handleVisibilityChange)
+        }
     }
 }
 
