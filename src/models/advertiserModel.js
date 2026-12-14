@@ -52,6 +52,7 @@ const advertiserModel = {
                 url: task.url,
                 reward: task.reward,
                 quantity: task.quantity,
+                cooldown: task.cooldown,
                 created_by: task.created_by
             }])
             .select()
