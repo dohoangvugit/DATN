@@ -205,10 +205,7 @@ const advertiserController = {
             const taskQuantity = Number(quantity)
             const taskCooldown = Number(cooldown)
             
-            if (!Number.isFinite(taskReward) || taskReward <= 0 ||
-                !Number.isFinite(taskQuantity) || taskQuantity <= 0 ||
-                !Number.isInteger(taskQuantity) ||
-                !Number.isFinite(taskCooldown) || taskCooldown < 5) {
+            if (taskReward <= 0 || taskQuantity <= 0 || taskCooldown < 5) {
                 return res.status(400).json({ message: 'Phần thưởng và số lượng nhiệm vụ không hợp lệ!' })
             }
 
@@ -221,13 +218,14 @@ const advertiserController = {
                 return res.status(404).json({ message: 'Không tìm thấy thông tin người dùng!' })
             }
 
-            if (Number(advertiser.ad_balance) < totalDeducted) {
+            const advertiserBalance = advertiser.ad_balance
+            if (advertiserBalance < totalDeducted) {
                 return res.status(400).json({
                     message: `Số dư ví quảng cáo không đủ! Bạn cần ${totalDeducted} POL (gồm ${baseCost} + 10% phí), nhưng chỉ có ${advertiser.ad_balance} POL.`
                 })
             }
 
-            const newAdBalance = Number(advertiser.ad_balance) - totalDeducted
+            const newAdBalance = advertiserBalance - totalDeducted
             const { error: updateAdvErr } = await advertiserModel.updateAdBalance(authId, newAdBalance)
             if (updateAdvErr) {
                 return res.status(500).json({ message: 'Lỗi khi trừ số dư quảng cáo' })
