@@ -63,7 +63,7 @@ const taskModel = {
             }
 
             const quantity = Number(task.quantity)
-            if (!Number.isFinite(quantity) || quantity <= 0) {
+            if (quantity <= 0) {
                 return { data: null, error: new Error('Nhiệm vụ đã hết lượt') }
             }
 

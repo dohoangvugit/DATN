@@ -47,8 +47,7 @@ const missionRewardController = {
                 })
             }
 
-            const quantity = Number(task.quantity)
-            if (!Number.isFinite(quantity) || quantity <= 0) {
+            if (task.quantity <= 0) {
                 return res.status(400).json({
                     message: 'Nhiệm vụ này đã hết lượt xem!',
                     error: 'Task out of quantity'
@@ -66,6 +65,62 @@ const missionRewardController = {
             })
 
         }catch(error){
+            return res.status(500).json({
+                message: 'lỗi server',
+                error: error.message
+            })
+        }
+    },
+
+    checkEligibility: async (req, res) => {
+        try {
+            const { taskId } = req.params
+            const { data: task, error: taskError } = await taskModel.getById(taskId)
+
+            if (taskError || !task) {
+                return res.status(400).json({
+                    message: 'Không tìm thấy task',
+                    error: taskError?.message || 'Không tìm thấy task'
+                })
+            }
+
+            if (task.quantity <= 0) {
+                return res.status(400).json({
+                    message: 'Nhiệm vụ này đã hết lượt xem!',
+                    error: 'Task out of quantity'
+                })
+            }
+
+            const { data: user, error: userError } = await userModel.getUserByAuthId(req.user.id)
+
+            if (userError || !user) {
+                return res.status(400).json({
+                    message: 'Không tìm thấy user',
+                    error: userError?.message || 'Không tìm thấy user'
+                })
+            }
+
+            const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+            const { data: logs, error: logError } = await taskLogModel.getLogsSince(user.id, since, taskId)
+
+            if (logError) {
+                return res.status(400).json({
+                    message: 'Không thể kiểm tra lịch sử nhiệm vụ',
+                    error: logError.message
+                })
+            }
+
+            if (logs && logs.length > 0) {
+                return res.status(400).json({
+                    message: 'Bạn đã hoàn thành nhiệm vụ này trong 24 giờ qua'
+                })
+            }
+
+            return res.status(200).json({
+                message: 'Bạn đủ điều kiện thực hiện nhiệm vụ',
+                eligible: true
+            })
+        } catch (error) {
             return res.status(500).json({
                 message: 'lỗi server',
                 error: error.message

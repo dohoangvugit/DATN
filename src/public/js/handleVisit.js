@@ -34,9 +34,7 @@ function updateBalance(newBalance) {
     const balanceEl = document.getElementById('balance');
     if (!balanceEl || newBalance === undefined || newBalance === null || newBalance === '') return
 
-    const balance = Number(newBalance)
-    if (!Number.isFinite(balance)) return
-
+    const balance = newBalance
     balanceEl.innerText = balance.toFixed(8)
 }
 
