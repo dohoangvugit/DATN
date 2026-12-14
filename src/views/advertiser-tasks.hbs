@@ -95,11 +95,28 @@ function openCancelModal(button) {
     document.getElementById('modalRefund').textContent = refund + ' POL';
     $('#cancelTaskModal').modal('show');
 }
-document.getElementById('confirmCancelBtn').addEventListener('click', function () {
-    if (selectedRow) {
+document.getElementById('confirmCancelBtn').addEventListener('click', async function () {
+    if (!selectedRow) return;
+
+    const button = this;
+    const taskId = selectedRow.dataset.id;
+    button.disabled = true;
+
+    try {
+        const response = await fetch(`/advertiser/tasks/${taskId}/cancel`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message);
+
         selectedRow.remove();
         selectedRow = null;
         $('#cancelTaskModal').modal('hide');
+    } catch (error) {
+        alert(error.message);
+    } finally {
+        button.disabled = false;
     }
 });
 </script>

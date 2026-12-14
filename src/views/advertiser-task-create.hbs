@@ -64,27 +64,59 @@
             </div>
             <div class="col-lg-4">
                 <div class="stat-card">
-                    
+                    <div class="section-title">Ước tính chi phí</div>
+                    <div class="estimate-row">
+                        <span>Công thức:</span>
+                        <strong id="calcFormula">-</strong>
+                    </div>
+                    <div class="estimate-row">
+                        <span>Tiền thưởng:</span>
+                        <strong id="baseCost">0 POL</strong>
+                    </div>
+                    <div class="estimate-row">
+                        <span>Phí nền tảng (10%):</span>
+                        <strong id="platformFee">0 POL</strong>
+                    </div>
+                    <div class="estimate-row estimate-total">
+                        <span>Tổng chi phí:</span>
+                        <strong id="totalCost">0 POL</strong>
+                    </div>
+                    <div id="balanceNotice" class="balance-notice"></div>
                 </div>
             </div>
         </div>
     </div>
 </div>
 <script>
-const currentBalance = 197.4076;
+const currentBalance = {{adBalance}};
 const rewardInput = document.getElementById('reward');
 const quantityInput = document.getElementById('quantity');
-function updateEstimate() {
+let estimateTimer = null;
+async function updateEstimate() {
     const reward = parseFloat(rewardInput.value) || 0;
     const quantity = parseInt(quantityInput.value, 10) || 0;
-    const baseCost = reward * quantity;
-    const fee = baseCost * 0.20;
-    const total = baseCost + fee;
-    document.getElementById('calcFormula').textContent = `${reward} × ${quantity}`;
-    document.getElementById('baseCost').textContent = baseCost.toFixed(4) + ' POL';
-    document.getElementById('platformFee').textContent = fee.toFixed(4) + ' POL';
-    document.getElementById('totalCost').textContent = total.toFixed(4) + ' POL';
+    if (reward <= 0 || quantity <= 0) return;
+
+    try {
+        const response = await fetch('/advertiser/tasks/estimate', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ reward, quantity })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message);
+
+        document.getElementById('calcFormula').textContent = `${reward} × ${quantity}`;
+        document.getElementById('baseCost').textContent = data.baseCost.toFixed(4) + ' POL';
+        document.getElementById('platformFee').textContent = data.fee.toFixed(4) + ' POL';
+        document.getElementById('totalCost').textContent = data.totalCost.toFixed(4) + ' POL';
+    } catch (error) {
+        document.getElementById('formAlert').className = 'alert alert-danger';
+        document.getElementById('formAlert').textContent = error.message;
+    }
+
     const notice = document.getElementById('balanceNotice');
+    const total = (reward * quantity) * 1.10;
     if (total > currentBalance) {
         notice.className = 'balance-notice insufficient';
         notice.innerHTML = '<i class="bi bi-exclamation-triangle-fill mr-1"></i> Số dư quảng cáo không đủ.';
@@ -93,13 +125,34 @@ function updateEstimate() {
         notice.innerHTML = '<i class="bi bi-check-circle-fill mr-1"></i> Số dư quảng cáo đủ để khởi tạo chiến dịch này.';
     }
 }
-rewardInput.addEventListener('input', updateEstimate);
-quantityInput.addEventListener('input', updateEstimate);
-document.getElementById('advCreateTaskForm').addEventListener('submit', function (event) {
+function scheduleEstimate() {
+    clearTimeout(estimateTimer);
+    estimateTimer = setTimeout(updateEstimate, 300);
+}
+rewardInput.addEventListener('input', scheduleEstimate);
+quantityInput.addEventListener('input', scheduleEstimate);
+document.getElementById('advCreateTaskForm').addEventListener('submit', async function (event) {
     event.preventDefault();
     const alertBox = document.getElementById('formAlert');
-    alertBox.className = 'alert alert-success';
-    alertBox.textContent = 'Nhiệm vụ đã được chuẩn bị (giao diện minh họa).';
+    const formData = new FormData(event.currentTarget);
+    const payload = Object.fromEntries(formData.entries());
+
+    try {
+        const response = await fetch('/advertiser/tasks', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message);
+
+        alertBox.className = 'alert alert-success';
+        alertBox.textContent = data.message;
+        setTimeout(() => window.location.href = '/advertiser/tasks', 700);
+    } catch (error) {
+        alertBox.className = 'alert alert-danger';
+        alertBox.textContent = error.message;
+    }
 });
 updateEstimate();
 </script>
