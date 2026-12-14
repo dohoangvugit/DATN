@@ -95,3 +95,15 @@ body {
     border-radius: 6px;
     font-weight: 500;
 }
+
+.form-card {
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 24px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+}
+
+.form-card .form-label {
+    font-weight: 600;
+    color: #2c3e50;
+}
