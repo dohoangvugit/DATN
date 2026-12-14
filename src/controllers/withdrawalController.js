@@ -3,6 +3,48 @@ const updateBalanceModel = require('../models/updateBalanceModel')
 const wallet = require('../config/wallet')
 const { ethers } = require('ethers')
 
+const validateWithdrawRequest = async (authUserId, body) => {
+    const { amount, address } = body
+
+    if (!amount || !address) {
+        return { status: 400, message: 'Nhập thiếu thông tin' }
+    }
+
+    if (amount < 0.01) {
+        return { status: 400, message: 'Số tiền rút phải từ 0.01 POL trở lên' }
+    }
+
+    if (!ethers.isAddress(address)) {
+        return { status: 400, message: 'Địa chỉ ví nhận không hợp lệ' }
+    }
+
+    let amountWei
+
+    try {
+        amountWei = ethers.parseEther(amount.toString())
+    } catch (error) {
+        return { status: 400, message: 'Số tiền POL không hợp lệ' }
+    }
+
+    const { data: balanceData, error } = await getInforModel.getBalance(authUserId)
+
+    if (error || !balanceData) {
+        return { status: 400, message: 'Lỗi truy xuất thông tin' }
+    }
+
+    if (balanceData.balance <amount) {
+        return { status: 400, message: 'Số dư không đủ' }
+    }
+
+    return {
+        valid: true,
+        amountWei,
+        address,
+        balance: balanceData.balance,
+        amount
+    }
+}
+
 const withdrawalController = {
     renderWithdraw: async (req, res) => {
         try {
@@ -20,48 +62,40 @@ const withdrawalController = {
         }
     },
 
-    postWithdraw: async (req, res) => {
+    validateWithdraw: async (req, res) => {
         try {
-            const { amount, address } = req.body
-            const authUserId = req.user.id
+            const result = await validateWithdrawRequest(req.user.id, req.body)
 
-            if (!amount || !address) {
-                return res.status(400).json({
-                    message: 'nhập thiếu thông tin'
-                })
-            }
+            return res.status(200).json({
+                message: 'Thông tin rút tiền hợp lệ',
+                amount: result.amount,
+                address: result.address,
+                balance: result.balance
+            })
+        } catch (error) {
+            return res.status(500).json({
+                message: 'Lỗi server',
+                error: error.message
+            })
+        }
+    },
 
-            if (amount < 0.01) {
-                return res.status(400).json({
-                    message: 'số tiền phải lớn hơn 0.01'
-                })
-            }
-
-            const { data: dataBalance, error: errorBalance } = await getInforModel.getBalance(authUserId)
-
-            if (errorBalance || !dataBalance) {
-                return res.status(400).json({
-                    message: 'lỗi truy xuất thông tin'
-                })
-            }
-
-            if (dataBalance.balance < amount) {
-                return res.status(400).json({
-                    message: 'số dư không đủ'
-                })
-            }
+    postWithdraw: async (req, res) => {
+        const authUserId = req.user.id
+        try {
+            const validation = await validateWithdrawRequest(authUserId, req.body)
 
             try {
                 const request = {
-                    to: address,
-                    value: ethers.parseEther(amount.toString())
+                    to: validation.address,
+                    value: validation.amountWei
                 }
 
                 const response = await wallet.sendTransaction(request)
                 const receipt = await response.wait()
 
                 if (receipt.status === 1) {
-                    const newBalance = dataBalance.balance - amount
+                    const newBalance = Number(validation.balance) - Number(validation.amount)
 
                     const { error: errorUpdateBalance } = await updateBalanceModel.updateBalance(authUserId, newBalance)
                     
@@ -76,7 +110,7 @@ const withdrawalController = {
                     })
                 } else {
                     return res.status(400).json({
-                        message: 'thanh toán thất bại trên blockchain'
+                        message: 'thanh toán thất bại'
                     })
                 }
 
