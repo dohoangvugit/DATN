@@ -23,7 +23,11 @@
                 <h2>Sửa thông tin nhiệm vụ</h2>
                 <a href="/manager/tasks" class="btn btn-secondary">Quay lại</a>
             </div>
+            {{#if error}}
+            <div id="adminEditAlert" class="alert alert-danger" role="alert">{{error}}</div>
+            {{else}}
             <div id="adminEditAlert" class="alert d-none" role="alert"></div>
+            {{/if}}
             <div class="form-card">
                 <form id="adminEditTaskForm">
                     <div class="mb-3">
